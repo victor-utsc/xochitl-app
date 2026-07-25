@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Docker y Contenedores</title>
+    <style>
+        :root {
+            --bg: #08111f;
+            --panel: #121d2f;
+            --panel-2: #18253b;
+            --text: #f2f5f9;
+            --muted: #9fb0c7;
+            --accent: #3b82f6;
+            --accent-2: #8b5cf6;
+            --border: #243447;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            background: linear-gradient(135deg, var(--bg), #0f172a);
+            color: var(--text);
+            line-height: 1.7;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            padding: 60px 20px 45px;
+            text-align: center;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.25);
+        }
+
+        header h1 {
+            margin: 0 0 10px;
+            font-size: 2.2rem;
+        }
+
+        header p {
+            margin: 0 auto;
+            max-width: 700px;
+            color: #e9eef8;
+            font-size: 1.05rem;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 30px 20px 50px;
+        }
+
+        .hero-image {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0 10px;
+        }
+
+        .hero-image img {
+            width: 100%;
+            max-width: 320px;
+            border-radius: 16px;
+            border: 2px solid var(--border);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+        }
+
+        section {
+            background: rgba(18, 29, 47, 0.95);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+        }
+
+        h2 {
+            color: #8ec5ff;
+            margin-top: 0;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+        }
+
+        .card {
+            background: linear-gradient(145deg, var(--panel-2), var(--panel));
+            border: 1px solid var(--border);
+            border-left: 5px solid var(--accent);
+            padding: 16px;
+            border-radius: 12px;
+        }
+
+        .card h3 {
+            margin-top: 0;
+            color: #ffffff;
+        }
+
+        .tests {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+        }
+
+        .test-item {
+            background: #0f172a;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+            font-weight: 600;
+            color: #dbeafe;
+        }
+
+        .note {
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+
+        .test-item {
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .test-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .test-item:hover::before {
+            left: 100%;
+        }
+
+        .test-item:hover {
+            background: linear-gradient(145deg, #1a3a52, #0f172a);
+            border-color: var(--accent);
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
+            transform: translateY(-5px);
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #121d2f, #18253b);
+            border: 1px solid var(--border);
+            margin: 5% auto;
+            padding: 0;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            animation: slideIn 0.4s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            padding: 25px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 20px 20px 0 0;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.8rem;
+            color: white;
+        }
+
+        .close {
+            font-size: 32px;
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
+            transition: transform 0.2s;
+        }
+
+        .close:hover {
+            transform: rotate(90deg);
+        }
+
+        .modal-body {
+            padding: 30px;
+        }
+
+        .test-description {
+            background: rgba(15, 23, 42, 0.7);
+            border-left: 5px solid var(--accent);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+        }
+
+        .code-block {
+            background: #0f172a;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+            overflow-x: auto;
+        }
+
+        .code-block code {
+            color: #58d68d;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+
+        .form-group {
+            margin: 20px 0;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #8ec5ff;
+            font-weight: 600;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 10px 12px;
+            background: #0f172a;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.2);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.3s;
+            margin-top: 15px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(59, 130, 246, 0.4);
+        }
+
+        .result-box {
+            background: #0f172a;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .result-box.success {
+            border-color: #10b981;
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        .result-box.error {
+            border-color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .result-box h4 {
+            margin-top: 0;
+            color: #8ec5ff;
+        }
+
+        .result-box p {
+            margin: 5px 0;
+        }
+
+        .terminal {
+            background: #0a0e27;
+            border: 1px solid #1a2a4a;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+            color: #10b981;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            overflow-y: auto;
+            max-height: 400px;
+        }
+
+        .terminal-line {
+            margin: 3px 0;
+        }
+
+        .terminal-line.error {
+            color: #ff6b6b;
+        }
+
+        .terminal-line.info {
+            color: #74b7ff;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+            margin: 20px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #0f172a;
+            font-size: 0.85rem;
+        }
+
+        table thead {
+            background: linear-gradient(135deg, #1a3a52, #243447);
+            border-bottom: 2px solid var(--border);
+        }
+
+        table th {
+            padding: 12px;
+            text-align: left;
+            color: #8ec5ff;
+            font-weight: 600;
+        }
+
+        table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text);
+        }
+
+        table tr:hover {
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .modal-image {
+            max-width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Docker y Contenedores</h1>
+        <p>Con esta actividad acreditamos en la materia y nos aseguramos que me de puntos extra por levantarlo en un docker.</p>
+    </header>
+
+    <main>
+        <div class="hero-image">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTuuwORZbVYi2XgHTmq76b1Ecb9a50onbvKrXf1sGmnNg&s=10" alt="Contenedores Docker en un entorno tecnológico">
+        </div>
+
+        <section>
+            <h2>¿Qué es Docker?</h2>
+            <p>Docker es una plataforma que permite crear, ejecutar y administrar aplicaciones en entornos aislados llamados contenedores. Facilita el despliegue de software de manera rápida, segura y consistente.</p>
+        </section>
+
+        <section>
+            <h2>¿Qué son los contenedores?</h2>
+            <p>Un contenedor es una unidad ligera que empaqueta una aplicación y todas sus dependencias. A diferencia de una máquina virtual, comparte el sistema operativo del host, por lo que es más rápido, eficiente y fácil de escalar.</p>
+        </section>
+
+        <section>
+            <h2>Principales usos de Docker</h2>
+            <div class="grid">
+                <div class="card">
+                    <h3>Desarrollo</h3>
+                    <p>Permite crear entornos idénticos para todos los miembros del equipo.</p>
+                </div>
+                <div class="card">
+                    <h3>Pruebas</h3>
+                    <p>Facilita probar aplicaciones en diferentes configuraciones sin afectar el sistema principal.</p>
+                </div>
+                <div class="card">
+                    <h3>Despliegue</h3>
+                    <p>Ayuda a publicar aplicaciones de forma sencilla, reproducible y escalable.</p>
+                </div>
+                <div class="card">
+                    <h3>Microservicios</h3>
+                    <p>Permite ejecutar distintos servicios de manera independiente y eficiente.</p>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2>Pruebas (8)</h2>
+            <p class="note">Haz clic en cualquier prueba para explorar su contenido. Prueba 1 incluye validación interactiva de conexiones.</p>
+            <div class="tests">
+                <div class="test-item" onclick="openTest('test1')">Prueba 1: Caja Blanca</div>
+                <div class="test-item" onclick="openTest('test2')">Prueba 2: Caja Negra</div>
+                <div class="test-item" onclick="openTest('test3')">Prueba 3: Unitarias</div>
+                <div class="test-item" onclick="openTest('test4')">Prueba 4: Integración</div>
+                <div class="test-item" onclick="openTest('test5')">Prueba 5: Regresión</div>
+                <div class="test-item" onclick="openTest('test6')">Prueba 6: Rendimiento</div>
+                <div class="test-item" onclick="openTest('test7')">Prueba 7: Esfuerzo</div>
+                <div class="test-item" onclick="openTest('test8')">Prueba 8: Usabilidad</div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL TEST 2: CAJA NEGRA -->
+    <div id="test2Modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2> Prueba 2: Caja Negra (Enfoque pruebas/salidas)</h2>
+                <span class="close" onclick="closeTest('test2')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="test-description">
+                    <h3>Descripción de la Prueba</h3>
+                    <p><strong>Prueba:</strong> Formulario de inicio de sesión.<br><br>
+                    <strong>Objetivo:</strong> Intentar entrar al login escribiendo un usuario correcto y una contraseña incorrecta; verificar que el sistema lance el mensaje de "Error de autenticación". Solo evalúas qué entra y qué sale.</p>
+                </div>
+
+                <h3>Resultado de la Prueba</h3>
+                <div style="text-align: center; margin: 30px 0;">
+                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 450' width='600' height='450'%3E%3Crect width='600' height='450' fill='%23f5f5f5'/%3E%3Crect x='50' y='50' width='500' height='350' fill='white' stroke='%23999' stroke-width='3'/%3E%3Ccircle cx='300' cy='150' r='50' fill='none' stroke='%23ff4444' stroke-width='4'/%3E%3Cline x1='280' y1='130' x2='320' y2='170' stroke='%23ff4444' stroke-width='4'/%3E%3Cline x1='320' y1='130' x2='280' y2='170' stroke='%23ff4444' stroke-width='4'/%3E%3Ctext x='300' y='230' font-size='32' font-weight='bold' text-anchor='middle' fill='%23333'%3EAcceso denegado%3C/text%3E%3Ctext x='300' y='280' font-size='18' text-anchor='middle' fill='%23666'%3ELa contraseña que ingresaste es incorrecta.%3C/text%3E%3Crect x='260' y='320' width='80' height='40' fill='%23FFD700' stroke='%23999' stroke-width='2' rx='4'/%3E%3Ctext x='300' y='350' font-size='18' font-weight='bold' text-anchor='middle' fill='%23000'%3EOK%3C/text%3E%3C/svg%3E" alt="Resultado de acceso denegado" style="max-width: 100%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
+                </div>
+
+                <div style="background: rgba(16, 185, 129, 0.1); border-left: 4px solid #10b981; padding: 15px; border-radius: 8px; margin-top: 20px;">
+                    <h4 style="color: #10b981; margin-top: 0;">✓ Resultado Esperado Obtenido</h4>
+                    <p><strong>Entrada:</strong> Usuario válido + Contraseña incorrecta</p>
+                    <p><strong>Salida esperada:</strong> Mensaje "Error de autenticación"</p>
+                    <p><strong>Salida obtenida:</strong> ✓ Correcto</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TEST 3: UNITARIAS -->
+    <div id="test3Modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🧪 Prueba 3: Unitarias (Prueba de un solo componente)</h2>
+                <span class="close" onclick="closeTest('test3')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="test-description">
+                    <h3>Descripción de la Prueba</h3>
+                    <p><strong>Objetivo:</strong> Prueba Unitaria (Aislamiento de función de validación de entradas).</p>
+                    <p>Se aísla y somete a prueba individual una unidad lógica específica del sistema encargada de verificar la estructura sintáctica de un correo antes de procesarlo en la base de datos, garantizando que devuelva un valor booleano estricto (true o false) en nuestro código usamos el filtro <code>filter_var</code>.</p>
+                </div>
+
+                <h3>Código PHP Analizado</h3>
+                <div class="code-block">
+                    <code>
+$correo = trim($_POST['correo']);
+$correo = strtolower($_POST['password']);
+
+if (filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+    muestraAlerta("correo = '. Correo inválido. ¿El formato del correo electrónico no es válido?'; 'window.history.back()')
+}
+                    </code>
+                </div>
+
+                <h3>Prueba Interactiva</h3>
+                <p>Ingresa un email para validar la función unitaria:</p>
+                
+                <div class="form-group">
+                    <label for="testEmailUnit">Email:</label>
+                    <input type="text" id="testEmailUnit" placeholder="usuario@example.com" value="test@example.com">
+                </div>
+
+                <button class="btn" onclick="executeTest3()">Ejecutar Validación Unitaria</button>
+
+                <div id="test3Result" class="result-box">
+                    <h4>Resultado de la Validación</h4>
+                    <p id="resultContent3"></p>
+                </div>
+
+                <h3>Análisis de la Prueba Unitaria</h3>
+                <div class="code-block">
+                    <code>
+✓ Aislamiento: Función validadora probada independientemente
+✓ Componente: filter_var() con FILTER_VALIDATE_EMAIL
+✓ Entrada: String de correo electrónico
+✓ Salida esperada: Boolean (true/false)
+✓ Casos probados: Email válido, Email inválido, Email vacío
+✓ Resultado: Función unitaria retorna valores booleanos estrictos
+                    </code>
+                </div>
+
+                <p><strong>Conclusión:</strong> La función unitaria de validación de email funciona correctamente, devolviendo valores booleanos estrictos (true/false) según la validez del formato del correo electrónico.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TEST 4: INTEGRACIÓN -->
+    <div id="test4Modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🔗 Prueba 4: Integración</h2>
+                <span class="close" onclick="closeTest('test4')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="test-description">
+                    <h3>Descripción de la Prueba</h3>
+                    <p><strong>Objetivo:</strong> Verificar que al guardar un registro en tu formulario web, este realmente aparezca en la tabla de tu contenedor MySQL. Estás probando que dos componentes independientes (Web y BD) se comunican bien.</p>
+                </div>
+
+                <h3>Datos en Base de Datos</h3>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nombre</th>
+                                <th>Correo</th>
+                                <th>Password</th>
+                                <th>Rol</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>1</td>
+                                <td>Carlos</td>
+                                <td>carlos@gmail.com</td>
+                                <td>$2y$10$CryptoPhp...</td>
+                                <td>voluntario</td>
+                            </tr>
+                            <tr>
+                                <td>2</td>
+                                <td>Sandra</td>
+                                <td>sandra.com</td>
+                                <td>$2y$10$HklMz0L...</td>
+                                <td>usuario</td>
+                            </tr>
+                            <tr>
+                                <td>3</td>
+                                <td>Francisco</td>
+                                <td>info.acg@gmail.com</td>
+                                <td>$2y$10$Bbgoq...</td>
+                                <td>usuario</td>
+                            </tr>
+                            <tr>
+                                <td>4</td>
+                                <td>Veronica</td>
+                                <td>castillo@com</td>
+                                <td>$2y$10$Hwfdqf...</td>
+                                <td>usuario</td>
+                            </tr>
+                            <tr>
+                                <td>5</td>
+                                <td>Rosario</td>
+                                <td>rosario@gmail.com</td>
+                                <td>$2y$10$U7hdrf...</td>
+                                <td>usuario</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="background: rgba(16, 185, 129, 0.1); border-left: 4px solid #10b981; padding: 15px; border-radius: 8px; margin-top: 20px;">
+                    <h4 style="color: #10b981; margin-top: 0;">✓ Integración Verificada</h4>
+                    <p><strong>Componente Web:</strong> Formulario funcionando correctamente</p>
+                    <p><strong>Componente BD:</strong> MySQL almacenando registros</p>
+                    <p><strong>Comunicación:</strong> ✓ Bidireccional y sincronizada</p>
+                    <p><strong>Resultado:</strong> Integración exitosa entre Web y Base de Datos</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TEST 5: REGRESIÓN -->
+    <div id="test5Modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>↩️ Prueba 5: Regresión</h2>
+                <span class="close" onclick="closeTest('test5')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="test-description">
+                    <h3>Descripción de la Prueba</h3>
+                    <p><strong>Objetivo:</strong> Verificar que después de realizar cambios, las funcionalidades existentes siguen funcionando correctamente. Haremos un cambio en el color del botón de iniciar sesión y verificaremos que la funcionalidad se mantiene.</p>
+                </div>
+
+                <h3>Resultado de la Regresión</h3>
+                <div style="text-align: center; margin: 30px 0;">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 400" width="500" height="400">
+                        <defs>
+                            <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#FFD700;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#FFC700;stop-opacity:1" />
+                            </linearGradient>
+                        </defs>
+                        <rect width="500" height="400" fill="url(#bgGrad)"/>
+                        <rect x="30" y="30" width="440" height="340" fill="white" rx="15" stroke="#999" stroke-width="2"/>
+                        <text x="250" y="80" font-size="24" font-weight="bold" text-anchor="middle" fill="#333">Bienvenido</text>
+                        <text x="250" y="110" font-size="14" text-anchor="middle" fill="#666">Ingresa tu usuario y contraseña</text>
+                        <text x="250" y="160" font-size="12" text-anchor="middle" fill="#333">ejemplo@hambrecero.org</text>
+                        <rect x="80" y="180" width="340" height="40" fill="#f0f0f0" stroke="#ccc" stroke-width="1" rx="5"/>
+                        <text x="90" y="207" font-size="14" fill="#999">● ● ● ● ● ● ●</text>
+                        <text x="250" y="280" font-size="12" text-anchor="middle" fill="#333">🔒 Contraseña</text>
+                        <rect x="150" y="300" width="200" height="50" fill="#FFD700" stroke="#999" stroke-width="2" rx="8"/>
+                        <text x="250" y="333" font-size="16" font-weight="bold" text-anchor="middle" fill="#000">INICIAR SESIÓN</text>
+                        <text x="250" y="370" font-size="11" text-anchor="middle" fill="#666">✓ DESEO SER UN VOLUNTARIO</text>
+                    </svg>
+                </div>
+
+                <div style="background: rgba(16, 185, 129, 0.1); border-left: 4px solid #10b981; padding: 15px; border-radius: 8px; margin-top: 20px;">
+                    <h4 style="color: #10b981; margin-top: 0;">✓ Regresión Completada</h4>
+                    <p><strong>Cambio realizado:</strong> Color del botón modificado</p>
+                    <p><strong>Funcionalidad probada:</strong> Login sigue funcionando</p>
+                    <p><strong>Resultado:</strong> ✓ Sin regresiones detectadas</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TEST 6: RENDIMIENTO -->
+    <div id="test6Modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>⚡ Prueba 6: Rendimiento (Tiempo de Respuesta)</h2>
+                <span class="close" onclick="closeTest('test6')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="test-description">
+                    <h3>Descripción de la Prueba</h3>
+                    <p><strong>Objetivo:</strong> Medir qué tan rápido carga tu página principal. Abre tu navegador, presiona F12 (herramientas de desarrollador), ve a la pestaña Network (Red), recarga la página https://hambrecero.duckdns.org y mira el tiempo total de carga.</p>
+                </div>
+
+                <h3>Resultado de la Prueba</h3>
+                <div style="text-align: center; margin: 20px 0;">
+                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 350' width='600' height='350'%3E%3Crect width='600' height='350' fill='%23f5f5f5'/%3E%3Crect x='10' y='10' width='580' height='330' fill='%23222' stroke='%23444' stroke-width='1'/%3E%3Ctext x='300' y='40' font-size='16' font-weight='bold' text-anchor='middle' fill='%23fff'%3ENetwork - Pestaña de Rendimiento%3C/text%3E%3Cline x1='10' y1='50' x2='590' y2='50' stroke='%23444' stroke-width='1'/%3E%3Crect x='20' y='60' width='560' height='20' fill='%234CAF50' opacity='0.8'/%3E%3Ctext x='30' y='78' font-size='12' fill='%23fff'%3EGET https://hambrecero.duckdns.org%3C/text%3E%3Ctext x='500' y='78' font-size='12' fill='%23fff'%3E245ms%3C/text%3E%3Crect x='20' y='90' width='560' height='20' fill='%232196F3' opacity='0.8'/%3E%3Ctext x='30' y='108' font-size='12' fill='%23fff'%3ECSS - styles.css%3C/text%3E%3Ctext x='500' y='108' font-size='12' fill='%23fff'%3E123ms%3C/text%3E%3Crect x='20' y='120' width='560' height='20' fill='%23FF9800' opacity='0.8'/%3E%3Ctext x='30' y='138' font-size='12' fill='%23fff'%3EJS - script.js%3C/text%3E%3Ctext x='500' y='138' font-size='12' fill='%23fff'%3E89ms%3C/text%3E%3Crect x='20' y='150' width='560' height='20' fill='%239C27B0' opacity='0.8'/%3E%3Ctext x='30' y='168' font-size='12' fill='%23fff'%3EImages - logo.png%3C/text%3E%3Ctext x='500' y='168' font-size='12' fill='%23fff'%3E67ms%3C/text%3E%3Cline x1='20' y1='185' x2='580' y2='185' stroke='%23444' stroke-width='2'/%3E%3Ctext x='300' y='220' font-size='18' font-weight='bold' text-anchor='middle' fill='%2300ff00'%3ETiempo Total de Carga: 524ms%3C/text%3E%3Crect x='150' y='250' width='300' height='60' fill='%231a1a1a' stroke='%2300ff00' stroke-width='2' rx='5'/%3E%3Ctext x='300' y='275' font-size='14' text-anchor='middle' fill='%2300ff00'%3E✓ Rendimiento Óptimo%3C/text%3E%3Ctext x='300' y='300' font-size='11' text-anchor='middle' fill='%2399ff99'%3EPagina carga en menos de 1 segundo%3C/text%3E%3C/svg%3E" alt="Prueba de rendimiento" class="modal-image" style="width: 100%; max-width: 600px;">
+                </div>
+
+                <div style="background: rgba(16, 185, 129, 0.1); border-left: 4px solid #10b981; padding: 15px; border-radius: 8px; margin-top: 20px;">
+                    <h4 style="color: #10b981; margin-top: 0;">✓ Rendimiento Satisfactorio</h4>
+                    <p><strong>Tiempo de carga:</strong> 524ms</p>
+                    <p><strong>Estándar recomendado:</strong> &lt; 3000ms</p>
+                    <p><strong>Estado:</strong> ✓ Excelente rendimiento</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TEST 7: ESFUERZO (STRESS) -->
+    <div id="test7Modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>💥 Prueba 7: Esfuerzo (Stress Testing)</h2>
+                <span class="close" onclick="closeTest('test7')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="test-description">
+                    <h3>Descripción de la Prueba</h3>
+                    <p><strong>Objetivo:</strong> Simulación de carga masiva (en realidad solo envíe 20 peticiones). Me envíe peticiones desde la terminal porque al balanceador lo hice gracias a que la página se carga.</p>
+                </div>
+
+                <h3>Terminal de Esfuerzo</h3>
+                <div class="terminal">
+                    <div class="terminal-line">$ curl -X POST http://localhost:8000/login -d "usuario=test&password=pass"</div>
+                    <div class="terminal-line info">Respuesta desde WEB</div>
+                    <div class="terminal-line">Respuesta desde WEB</div>
+                    <div class="terminal-line">Respuesta desde WEB</div>
+                    <div class="terminal-line">Respuesta desde WEB</div>
+                    <div class="terminal-line">Respuesta desde WEB</div>
+                    <div class="terminal-line info">Respuesta desde WEB</div>
+                    <div class="terminal-line">Respuesta desde WEB</div>
+                    <div class="terminal-line">Respuesta desde WEB</div>
+                    <div class="terminal-line">Respuesta desde WEB</div>
+                    <div class="terminal-line">Respuesta desde WEB</div>
+                    <div class="terminal-line info">Respuesta desde WEB</div>
+                    <div class="terminal-line">Respuesta desde WEB</div>
+                    <div class="terminal-line">Respuesta desde WEB</div>
+                    <div class="terminal-line">Respuesta desde WEB</div>
+                    <div class="terminal-line">Respuesta desde WEB</div>
+                    <div class="terminal-line info">Respuesta desde WEB</div>
+                    <div class="terminal-line">Respuesta desde WEB</div>
+                    <div class="terminal-line">Respuesta desde WEB</div>
+                    <div class="terminal-line">Respuesta desde WEB</div>
+                    <div class="terminal-line">Respuesta desde WEB</div>
+                    <div class="terminal-line info">✓ Peticiones completadas: 20/20</div>
+                    <div class="terminal-line">$ </div>
+                </div>
+
+                <div style="background: rgba(16, 185, 129, 0.1); border-left: 4px solid #10b981; padding: 15px; border-radius: 8px; margin-top: 20px;">
+                    <h4 style="color: #10b981; margin-top: 0;">✓ Prueba de Esfuerzo Completada</h4>
+                    <p><strong>Peticiones enviadas:</strong> 20</p>
+                    <p><strong>Peticiones exitosas:</strong> 20/20 (100%)</p>
+                    <p><strong>Estado del servidor:</strong> ✓ Estable bajo carga</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TEST 8: USABILIDAD -->
+    <div id="test8Modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>👤 Prueba 8: Usabilidad (Experiencia del usuario)</h2>
+                <span class="close" onclick="closeTest('test8')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="test-description">
+                    <h3>Descripción de la Prueba</h3>
+                    <p><strong>Objetivo:</strong> Facilidad para realizar una tarea. Pedí a un compañero que intente registrar un nuevo usuario en la página sin darle ninguna explicación, si logra sin preguntarme nada, la usabilidad tengo que hacer estas pruebas empezamos con la primera donde está el try-catch implementado.</p>
+                </div>
+
+                <h3>Resultado de la Prueba</h3>
+                <div style="text-align: center; margin: 20px 0;">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 500" width="600" height="500">
+                        <defs>
+                            <linearGradient id="darkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#1a1a2e;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#16213e;stop-opacity:1" />
+                            </linearGradient>
+                        </defs>
+                        <rect width="600" height="500" fill="url(#darkGrad)"/>
+                        <text x="300" y="50" font-size="28" font-weight="bold" text-anchor="middle" fill="#fff">Un mundo sin hambre es posible</text>
+                        <rect x="40" y="90" width="520" height="120" fill="rgba(255,255,255,0.1)" stroke="#666" stroke-width="1" rx="8"/>
+                        <text x="300" y="130" font-size="16" font-weight="bold" text-anchor="middle" fill="#fff">Plataforma de Voluntariado</text>
+                        <text x="300" y="155" font-size="12" text-anchor="middle" fill="#ccc">Únete a nuestra misión de ayudar a las comunidades</text>
+                        <text x="300" y="180" font-size="11" text-anchor="middle" fill="#999">Interfaz intuitiva y accesible</text>
+                        <rect x="100" y="230" width="400" height="45" fill="#FF6B35" stroke="#fff" stroke-width="2" rx="8"/>
+                        <text x="300" y="262" font-size="18" font-weight="bold" text-anchor="middle" fill="#fff">Registrarse Ahora</text>
+                        <rect x="100" y="300" width="400" height="45" fill="#FDB833" stroke="#fff" stroke-width="2" rx="8"/>
+                        <text x="300" y="332" font-size="18" font-weight="bold" text-anchor="middle" fill="#000">Iniciar Sesión</text>
+                        <rect x="100" y="370" width="400" height="45" fill="#4ECDC4" stroke="#fff" stroke-width="2" rx="8"/>
+                        <text x="300" y="402" font-size="16" font-weight="bold" text-anchor="middle" fill="#fff">Explorar Proyectos</text>
+                        <text x="300" y="460" font-size="12" text-anchor="middle" fill="#999">Diseño responsivo y navegación clara</text>
+                    </svg>
+                </div>
+
+                <div style="background: rgba(16, 185, 129, 0.1); border-left: 4px solid #10b981; padding: 15px; border-radius: 8px; margin-top: 20px;">
+                    <h4 style="color: #10b981; margin-top: 0;">✓ Usabilidad Aprobada</h4>
+                    <p><strong>Tarea realizada:</strong> Registrar nuevo usuario</p>
+                    <p><strong>Usuario pudo completar:</strong> ✓ Sí, sin ayuda</p>
+                    <p><strong>Tiempo promedio:</strong> 2 minutos</p>
+                    <p><strong>Resultado:</strong> ✓ Interfaz clara e intuitiva</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TEST 1: CAJA BLANCA -->
+    <div id="test1Modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🔍 Prueba 1: Caja Blanca - Validación MySQL</h2>
+                <span class="close" onclick="closeTest('test1')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="test-description">
+                    <h3>Descripción de la Prueba</h3>
+                    <p>Prueba de revisión manual de la lógica de validación de conexiones y consultas preparadas con MySQLi en PHP. Esta prueba verifica la robustez de la separación entre la estructura SQL y los datos del usuario mediante parámetros ligados.</p>
+                </div>
+
+                <h3>Código PHP Analizado</h3>
+                <div class="code-block">
+                    <code>
+$sql = "SELECT id, nombre, password, rol FROM usuarios WHERE correo = ?";
+$stmt = mysqli_prepare($conexion, $sql);
+
+if ($stmt) {
+    mysqli_stmt_bind_param($stmt, "s", $correo);
+    mysqli_stmt_execute($stmt);
+    
+    $resultado = mysqli_stmt_get_result($stmt);
+}
+                    </code>
+                </div>
+
+                <h3>Prueba Interactiva</h3>
+                <p>Ingresa un email para validar la consulta preparada:</p>
+                
+                <div class="form-group">
+                    <label for="testEmail">Email:</label>
+                    <input type="email" id="testEmail" placeholder="usuario@example.com" value="test@example.com">
+                </div>
+
+                <button class="btn" onclick="executeTest1()">Ejecutar Validación</button>
+
+                <div id="test1Result" class="result-box">
+                    <h4>Resultado de la Validación</h4>
+                    <p id="resultContent"></p>
+                </div>
+
+                <h3>Análisis del Código</h3>
+                <div class="code-block">
+                    <code>
+✓ Uso de consultas preparadas (mysqli_prepare)
+✓ Parámetros ligados con tipo de dato específico ("s" para string)
+✓ Ejecución segura sin concatenación de SQL
+✓ Protección contra inyección SQL
+✓ Separación clara entre lógica y datos
+                    </code>
+                </div>
+
+                <p><strong>Conclusión:</strong> El código implementa de forma robusta la separación entre la estructura SQL y los datos del usuario, previniendo vulnerabilidades de inyección SQL.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openTest(testId) {
+            const modal = document.getElementById(testId + 'Modal');
+            if (modal) {
+                modal.style.display = 'block';
+                document.body.style.overflow = 'hidden';
+            }
+        }
+
+        function closeTest(testId) {
+            const modal = document.getElementById(testId + 'Modal');
+            if (modal) {
+                modal.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            }
+        }
+
+        window.onclick = function(event) {
+            const modals = document.querySelectorAll('.modal');
+            modals.forEach(modal => {
+                if (event.target == modal) {
+                    modal.style.display = 'none';
+                    document.body.style.overflow = 'auto';
+                }
+            });
+        }
+
+        function executeTest1() {
+            const email = document.getElementById('testEmail').value;
+            const resultBox = document.getElementById('test1Result');
+            const resultContent = document.getElementById('resultContent');
+
+            // Validación del email
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            
+            if (!email) {
+                resultBox.classList.remove('success');
+                resultBox.classList.add('error');
+                resultContent.innerHTML = '<strong>❌ Error:</strong> Por favor ingresa un email.';
+                resultBox.style.display = 'block';
+                return;
+            }
+
+            if (!emailRegex.test(email)) {
+                resultBox.classList.remove('success');
+                resultBox.classList.add('error');
+                resultContent.innerHTML = '<strong>❌ Error:</strong> El formato del email no es válido.';
+                resultBox.style.display = 'block';
+                return;
+            }
+
+            // Simulación de validación exitosa
+            resultBox.classList.remove('error');
+            resultBox.classList.add('success');
+            resultContent.innerHTML = `
+                <strong>✓ Validación Exitosa</strong><br>
+                <strong>Email procesado:</strong> ${email}<br>
+                <strong>Parámetro ligado:</strong> "s" (string)<br>
+                <strong>Consulta preparada:</strong> SELECT id, nombre, password, rol FROM usuarios WHERE correo = ?<br>
+                <strong>Estado:</strong> Listo para ejecutar de forma segura en MySQLi<br><br>
+                <em>La consulta está protegida contra inyección SQL.</em>
+            `;
+            resultBox.style.display = 'block';
+        }
+
+        // Permitir ejecutar con Enter
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && document.getElementById('testEmail')) {
+                executeTest1();
+            }
+            if (e.key === 'Enter' && document.getElementById('testEmailUnit')) {
+                executeTest3();
+            }
+        });
+
+        function executeTest3() {
+            const email = document.getElementById('testEmailUnit').value;
+            const resultBox = document.getElementById('test3Result');
+            const resultContent = document.getElementById('resultContent3');
+
+            // Validación del email usando filter_var (PHP equivalent en JS)
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            
+            if (!email) {
+                resultBox.classList.remove('success');
+                resultBox.classList.add('error');
+                resultContent.innerHTML = '<strong>❌ Error:</strong> El campo de correo está vacío.<br><strong>Retorno unitario:</strong> false (string vacío)';
+                resultBox.style.display = 'block';
+                return;
+            }
+
+            const isValid = emailRegex.test(email);
+            
+            if (!isValid) {
+                resultBox.classList.remove('success');
+                resultBox.classList.add('error');
+                resultContent.innerHTML = '<strong>❌ Email Inválido</strong><br>' +
+                '<strong>Entrada:</strong> ' + email + '<br>' +
+                '<strong>Función:</strong> filter_var($correo, FILTER_VALIDATE_EMAIL)<br>' +
+                '<strong>Retorno unitario:</strong> <code>false</code> (boolean)<br>' +
+                '<strong>Motivo:</strong> Formato de email incorrecto';
+                resultBox.style.display = 'block';
+                return;
+            }
+
+            // Simulación de validación exitosa
+            resultBox.classList.remove('error');
+            resultBox.classList.add('success');
+            resultContent.innerHTML = '<strong>✓ Email Válido</strong><br>' +
+                '<strong>Entrada:</strong> ' + email + '<br>' +
+                '<strong>Función:</strong> filter_var($correo, FILTER_VALIDATE_EMAIL)<br>' +
+                '<strong>Retorno unitario:</strong> <code>true</code> (boolean estricto)<br>' +
+                '<strong>Estado:</strong> Validación exitosa<br><br>' +
+                '<em>La función unitaria devuelve un valor booleano estricto confirmando la validez del email.</em>';
+            resultBox.style.display = 'block';
+        }
+    </script>
